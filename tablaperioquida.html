@@ -1,0 +1,584 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tabla Periódica Completa</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;700;800&display=swap');
+    :root {
+      --bg: #0b1020;
+      --bg-soft: #121a33;
+      --panel: #0f1730;
+      --text: #e9eefc;
+      --muted: #9fb0d8;
+      --line: #2a365f;
+      --accent: #6da8ff;
+      --cell-size: min(5.2vw, 76px);
+      --gap: 6px;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      font-family: Montserrat, Segoe UI, Roboto, Arial, sans-serif;
+      color: var(--text);
+      background: radial-gradient(circle at top, #172344 0%, var(--bg) 55%);
+      min-height: 100vh;
+    }
+    .app {
+      width: min(1800px, 96vw);
+      margin: 20px auto 28px;
+      display: grid;
+      grid-template-columns: minmax(760px, 2.2fr) minmax(300px, 1fr);
+      gap: 16px;
+    }
+    .board, .details {
+      border: 1px solid var(--line);
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      border-radius: 14px;
+      backdrop-filter: blur(2px);
+    }
+    .board {
+      padding: 14px;
+      overflow-x: auto;
+    }
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+    .title {
+      font-size: clamp(20px, 2vw, 30px);
+      font-weight: 800;
+      letter-spacing: 0.2px;
+    }
+    .subtitle {
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .search {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: #0c1430;
+      color: var(--text);
+      padding: 9px 12px;
+      width: min(300px, 80vw);
+      outline: none;
+    }
+    .search:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(109,168,255,0.15);
+    }
+    .periodic-grid {
+      display: grid;
+      grid-template-columns: repeat(18, var(--cell-size));
+      grid-template-rows: repeat(7, var(--cell-size));
+      gap: var(--gap);
+      justify-content: start;
+      align-content: start;
+      min-width: calc(18 * var(--cell-size) + 17 * var(--gap));
+    }
+    .series-grid {
+      margin-top: 10px;
+      display: grid;
+      grid-template-columns: repeat(18, var(--cell-size));
+      grid-template-rows: repeat(2, var(--cell-size));
+      gap: var(--gap);
+      min-width: calc(18 * var(--cell-size) + 17 * var(--gap));
+    }
+    .element {
+      border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.15);
+      padding: 4px 5px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      cursor: pointer;
+      transition: transform .12s ease, border-color .12s ease, box-shadow .12s ease, opacity .2s ease;
+      position: relative;
+      overflow: hidden;
+      min-width: 0;
+      min-height: 0;
+    }
+    .element:hover {
+      transform: translateY(-2px);
+      border-color: rgba(255,255,255,0.45);
+      box-shadow: 0 7px 18px rgba(0,0,0,.26);
+    }
+    .element.active {
+      border-color: #fff;
+      box-shadow: 0 0 0 2px rgba(255,255,255,0.25);
+    }
+    .element.filtered-out {
+      opacity: 0.2;
+    }
+    .z {
+      font-size: 11px;
+      color: rgba(255,255,255,0.86);
+      line-height: 1;
+    }
+    .sym {
+      font-size: clamp(13px, 1.35vw, 20px);
+      font-weight: 800;
+      line-height: 1;
+      letter-spacing: 0.2px;
+      margin-top: 4px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .name {
+      font-size: clamp(8px, .82vw, 11px);
+      color: rgba(255,255,255,0.95);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .mass {
+      font-size: clamp(8px, .78vw, 10px);
+      color: rgba(255,255,255,0.9);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .tag {
+      position: absolute;
+      inset: auto 5px 4px auto;
+      font-size: 8px;
+      color: rgba(255,255,255,0.92);
+      background: rgba(0,0,0,0.2);
+      border: 1px solid rgba(255,255,255,0.16);
+      border-radius: 5px;
+      padding: 1px 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+    .legend {
+      margin-top: 13px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 5px 10px;
+      font-size: 12px;
+      color: #d5ddf6;
+      cursor: pointer;
+      user-select: none;
+      background: rgba(255,255,255,0.02);
+    }
+    .legend-item .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.3);
+    }
+    .legend-item.active {
+      border-color: #ffffff99;
+      box-shadow: 0 0 0 2px rgba(255,255,255,0.12) inset;
+    }
+    .details {
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      min-height: 680px;
+    }
+    .details-head {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px;
+      background: #0d1631;
+      margin-bottom: 10px;
+    }
+    .el-main {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 6px;
+    }
+    .el-box {
+      width: 62px;
+      height: 62px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      font-size: 28px;
+      font-weight: 800;
+      border: 1px solid rgba(255,255,255,0.25);
+      color: #fff;
+    }
+    .el-name h2 {
+      margin: 0;
+      font-size: 23px;
+    }
+    .el-name p {
+      margin: 3px 0 0;
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .chip {
+      font-size: 11px;
+      border: 1px solid rgba(255,255,255,0.25);
+      border-radius: 999px;
+      padding: 3px 8px;
+      color: #ecf2ff;
+      background: rgba(255,255,255,0.05);
+    }
+    .info-grid {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      overflow: auto;
+      flex: 1;
+      min-height: 280px;
+      background: #0b1430;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+    th, td {
+      text-align: left;
+      padding: 8px 10px;
+      border-bottom: 1px solid #27365f;
+      vertical-align: top;
+      word-break: break-word;
+    }
+    th {
+      position: sticky;
+      top: 0;
+      background: #102048;
+      z-index: 1;
+      font-size: 11px;
+      letter-spacing: 0.3px;
+    }
+    td:first-child {
+      color: #bdd0ff;
+      width: 42%;
+    }
+    .status {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 12px;
+      color: var(--muted);
+      background: #0e1836;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+    @media (max-width: 1200px) {
+      .app {
+        grid-template-columns: 1fr;
+      }
+      .details {
+        min-height: 500px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <section class="board">
+      <div class="header">
+        <div>
+          <div class="title">Tabla Periódica Completa</div>
+          <div class="subtitle" id="metaInfo">Cargando datos...</div>
+        </div>
+        <input id="searchBox" class="search" type="text" placeholder="Buscar por nombre, símbolo, número o categoría">
+      </div>
+      <div id="mainGrid" class="periodic-grid"></div>
+      <div id="seriesGrid" class="series-grid"></div>
+      <div id="legend" class="legend"></div>
+    </section>
+    <aside class="details">
+      <div id="detailHeader" class="details-head">
+        <div class="status">Selecciona un elemento para ver toda su información disponible.</div>
+      </div>
+      <div class="info-grid">
+        <table>
+          <thead>
+            <tr>
+              <th>Propiedad</th>
+              <th>Valor</th>
+            </tr>
+          </thead>
+          <tbody id="detailTableBody">
+            <tr><td colspan="2">Sin datos seleccionados</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </aside>
+  </div>
+  <script>
+    const mainGrid = document.getElementById('mainGrid');
+    const seriesGrid = document.getElementById('seriesGrid');
+    const legend = document.getElementById('legend');
+    const metaInfo = document.getElementById('metaInfo');
+    const detailHeader = document.getElementById('detailHeader');
+    const detailTableBody = document.getElementById('detailTableBody');
+    const searchBox = document.getElementById('searchBox');
+    const appState = {
+      elements: [],
+      cards: [],
+      selectedElement: null,
+      activeCategory: ''
+    };
+    const categoryPalette = {
+      alkali: '#d9534f',
+      alkalineEarth: '#f0ad4e',
+      transition: '#5bc0de',
+      postTransition: '#7f8cff',
+      metalloid: '#9b59b6',
+      nonmetal: '#2ecc71',
+      halogen: '#f39c12',
+      nobleGas: '#8ad4ff',
+      lanthanide: '#e67eac',
+      actinide: '#ff7b7b',
+      unknown: '#5a6b98'
+    };
+    const categoryNames = {
+      alkali: 'Metal alcalino',
+      alkalineEarth: 'Metal alcalinotérreo',
+      transition: 'Metal de transición',
+      postTransition: 'Metal postransición',
+      metalloid: 'Metaloide',
+      nonmetal: 'No metal',
+      halogen: 'Halógeno',
+      nobleGas: 'Gas noble',
+      lanthanide: 'Lantánido',
+      actinide: 'Actínido',
+      unknown: 'Desconocido'
+    };
+    const getCategoryLabel = categoryKey => categoryNames[categoryKey] || 'Desconocido';
+    const getFirstValue = (sourceObject, possibleKeys, fallbackValue = null) => {
+      for (const keyName of possibleKeys) {
+        if (sourceObject && sourceObject[keyName] !== undefined && sourceObject[keyName] !== null && sourceObject[keyName] !== '') return sourceObject[keyName];
+      }
+      return fallbackValue;
+    };
+    const normalizeText = text => String(text ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    const toNumberValue = value => {
+      const parsedNumber = Number(value);
+      return Number.isFinite(parsedNumber) ? parsedNumber : null;
+    };
+    const getCategoryKey = elementData => {
+      const rawCategory = normalizeText(getFirstValue(elementData, ['category', 'elementCategory', 'chemical_series', 'series', 'type', 'groupBlock', 'group_block'], ''));
+      const atomicNumber = toNumberValue(getFirstValue(elementData, ['number', 'atomicNumber', 'atomic_number', 'z']));
+      if (rawCategory.includes('alkali') && !rawCategory.includes('alkaline')) return 'alkali';
+      if (rawCategory.includes('alkaline')) return 'alkalineEarth';
+      if (rawCategory.includes('transition')) return 'transition';
+      if (rawCategory.includes('post') || rawCategory.includes('basic metal') || rawCategory.includes('other metal')) return 'postTransition';
+      if (rawCategory.includes('metalloid') || rawCategory.includes('semimetal')) return 'metalloid';
+      if (rawCategory.includes('halogen')) return 'halogen';
+      if (rawCategory.includes('noble')) return 'nobleGas';
+      if (rawCategory.includes('lanthanide') || (atomicNumber >= 57 && atomicNumber <= 71)) return 'lanthanide';
+      if (rawCategory.includes('actinide') || (atomicNumber >= 89 && atomicNumber <= 103)) return 'actinide';
+      if (rawCategory.includes('nonmetal') || rawCategory.includes('reactive nonmetal')) return 'nonmetal';
+      return 'unknown';
+    };
+    const getPeriod = elementData => toNumberValue(getFirstValue(elementData, ['period', 'periodNumber', 'period_number']));
+    const getGroup = elementData => toNumberValue(getFirstValue(elementData, ['group', 'groupNumber', 'group_number']));
+    const getAtomicNumber = elementData => toNumberValue(getFirstValue(elementData, ['number', 'atomicNumber', 'atomic_number', 'z']));
+    const getSymbol = elementData => getFirstValue(elementData, ['symbol', 'symbolName', 'elementSymbol'], '?');
+    const getElementName = elementData => getFirstValue(elementData, ['name', 'elementName', 'englishName', 'latinName'], 'Desconocido');
+    const getAtomicMass = elementData => getFirstValue(elementData, ['atomicMass', 'atomic_mass', 'standardAtomicWeight', 'standard_atomic_weight', 'mass'], '-');
+    const getPhase = elementData => getFirstValue(elementData, ['phase', 'state', 'stateAtSTP', 'state_at_stp'], '');
+    const getBlock = elementData => normalizeText(getFirstValue(elementData, ['block', 'electronBlock', 'groupBlock', 'group_block'], ''));
+    const buildFlatRows = (sourceObject, currentPrefix = '') => {
+      const rows = [];
+      if (Array.isArray(sourceObject)) {
+        sourceObject.forEach((itemValue, itemIndex) => {
+          const rowLabel = currentPrefix ? `${currentPrefix}[${itemIndex}]` : `[${itemIndex}]`;
+          if (itemValue && typeof itemValue === 'object') rows.push(...buildFlatRows(itemValue, rowLabel));
+          else rows.push([rowLabel, itemValue]);
+        });
+        return rows;
+      }
+      if (sourceObject && typeof sourceObject === 'object') {
+        Object.entries(sourceObject).forEach(([propertyName, propertyValue]) => {
+          const rowLabel = currentPrefix ? `${currentPrefix}.${propertyName}` : propertyName;
+          if (propertyValue && typeof propertyValue === 'object') rows.push(...buildFlatRows(propertyValue, rowLabel));
+          else rows.push([rowLabel, propertyValue]);
+        });
+        return rows;
+      }
+      return [[currentPrefix || 'valor', sourceObject]];
+    };
+    const getGridPosition = elementData => {
+      const atomicNumber = getAtomicNumber(elementData);
+      const period = getPeriod(elementData);
+      const group = getGroup(elementData);
+      const categoryKey = getCategoryKey(elementData);
+      const block = getBlock(elementData);
+      if (categoryKey === 'lanthanide' || (atomicNumber >= 57 && atomicNumber <= 71)) return { area: 'series', row: 1, col: atomicNumber - 54 };
+      if (categoryKey === 'actinide' || (atomicNumber >= 89 && atomicNumber <= 103)) return { area: 'series', row: 2, col: atomicNumber - 86 };
+      if (period >= 1 && period <= 7 && group >= 1 && group <= 18) return { area: 'main', row: period, col: group };
+      if (period >= 6 && block.includes('f') && atomicNumber >= 57 && atomicNumber <= 71) return { area: 'series', row: 1, col: atomicNumber - 54 };
+      if (period >= 7 && block.includes('f') && atomicNumber >= 89 && atomicNumber <= 103) return { area: 'series', row: 2, col: atomicNumber - 86 };
+      return null;
+    };
+    const getCategoryColor = categoryKey => categoryPalette[categoryKey] || categoryPalette.unknown;
+    const createElementCard = elementData => {
+      const atomicNumber = getAtomicNumber(elementData);
+      const symbol = getSymbol(elementData);
+      const elementName = getElementName(elementData);
+      const atomicMass = getAtomicMass(elementData);
+      const categoryKey = getCategoryKey(elementData);
+      const block = getBlock(elementData) || '-';
+      const cardButton = document.createElement('button');
+      cardButton.type = 'button';
+      cardButton.className = 'element';
+      cardButton.dataset.search = normalizeText(`${atomicNumber} ${symbol} ${elementName} ${categoryKey} ${block}`);
+      cardButton.dataset.category = categoryKey;
+      cardButton.style.background = `linear-gradient(160deg, ${getCategoryColor(categoryKey)}df, ${getCategoryColor(categoryKey)}8f)`;
+      cardButton.innerHTML = `
+        <div class="z">${atomicNumber ?? '-'}</div>
+        <div class="sym">${symbol}</div>
+        <div class="name">${elementName}</div>
+        <div class="mass">${atomicMass}</div>
+        <div class="tag">${block || '-'}</div>
+      `;
+      cardButton.addEventListener('click', () => selectElement(elementData, cardButton));
+      return cardButton;
+    };
+    const renderLegend = () => {
+      legend.innerHTML = '';
+      const usedCategories = [...new Set(appState.elements.map(getCategoryKey))];
+      usedCategories.sort();
+      const allButton = document.createElement('button');
+      allButton.type = 'button';
+      allButton.className = `legend-item ${appState.activeCategory === '' ? 'active' : ''}`;
+      allButton.innerHTML = `<span class="dot" style="background:#6da8ff"></span>Todos`;
+      allButton.addEventListener('click', () => {
+        appState.activeCategory = '';
+        renderLegend();
+        applyFilter();
+      });
+      legend.appendChild(allButton);
+      usedCategories.forEach(categoryKey => {
+        const categoryButton = document.createElement('button');
+        categoryButton.type = 'button';
+        categoryButton.className = `legend-item ${appState.activeCategory === categoryKey ? 'active' : ''}`;
+        categoryButton.innerHTML = `<span class="dot" style="background:${getCategoryColor(categoryKey)}"></span>${getCategoryLabel(categoryKey)}`;
+        categoryButton.addEventListener('click', () => {
+          appState.activeCategory = appState.activeCategory === categoryKey ? '' : categoryKey;
+          renderLegend();
+          applyFilter();
+        });
+        legend.appendChild(categoryButton);
+      });
+    };
+    const applyFilter = () => {
+      const searchQuery = normalizeText(searchBox.value.trim());
+      appState.cards.forEach(({ cardButton }) => {
+        const searchableText = cardButton.dataset.search;
+        const matchesText = !searchQuery || searchableText.includes(searchQuery);
+        const matchesCategory = !appState.activeCategory || cardButton.dataset.category === appState.activeCategory;
+        cardButton.classList.toggle('filtered-out', !(matchesText && matchesCategory));
+      });
+    };
+    const selectElement = (elementData, cardButton) => {
+      appState.selectedElement = elementData;
+      appState.cards.forEach(({ cardButton: currentCardButton }) => currentCardButton.classList.remove('active'));
+      cardButton.classList.add('active');
+      const symbol = getSymbol(elementData);
+      const elementName = getElementName(elementData);
+      const atomicNumber = getAtomicNumber(elementData);
+      const period = getPeriod(elementData);
+      const group = getGroup(elementData);
+      const phase = getPhase(elementData);
+      const categoryKey = getCategoryKey(elementData);
+      const block = getBlock(elementData);
+      detailHeader.innerHTML = `
+        <div class="el-main">
+          <div class="el-box" style="background:${getCategoryColor(categoryKey)}">${symbol}</div>
+          <div class="el-name">
+            <h2>${elementName}</h2>
+            <p>#${atomicNumber ?? '-'} | Período ${period ?? '-'} | Grupo ${group ?? '-'}</p>
+          </div>
+        </div>
+        <div class="chips">
+          <span class="chip">Categoría: ${getCategoryLabel(categoryKey)}</span>
+          <span class="chip">Bloque: ${block || '-'}</span>
+          <span class="chip">Fase: ${phase || '-'}</span>
+          <span class="chip">Masa atómica: ${getAtomicMass(elementData) || '-'}</span>
+        </div>
+      `;
+      const detailRows = buildFlatRows(elementData).sort((rowA, rowB) => rowA[0].localeCompare(rowB[0], 'es'));
+      detailTableBody.innerHTML = detailRows.map(([propertyName, propertyValue]) => `<tr><td>${propertyName}</td><td>${propertyValue === null || propertyValue === undefined || propertyValue === '' ? '-' : String(propertyValue)}</td></tr>`).join('');
+    };
+    const renderPeriodicTable = elements => {
+      mainGrid.innerHTML = '';
+      seriesGrid.innerHTML = '';
+      appState.cards = [];
+      const occupiedMainPositions = new Set();
+      const occupiedSeriesPositions = new Set();
+      elements.forEach(elementData => {
+        const position = getGridPosition(elementData);
+        if (!position) return;
+        const cardButton = createElementCard(elementData);
+        if (position.area === 'main') {
+          const positionKey = `${position.row}-${position.col}`;
+          if (occupiedMainPositions.has(positionKey)) return;
+          occupiedMainPositions.add(positionKey);
+          cardButton.style.gridRow = position.row;
+          cardButton.style.gridColumn = position.col;
+          mainGrid.appendChild(cardButton);
+        } else {
+          const positionKey = `${position.row}-${position.col}`;
+          if (occupiedSeriesPositions.has(positionKey)) return;
+          occupiedSeriesPositions.add(positionKey);
+          cardButton.style.gridRow = position.row;
+          cardButton.style.gridColumn = position.col;
+          seriesGrid.appendChild(cardButton);
+        }
+        appState.cards.push({ elementData, cardButton });
+      });
+      renderLegend();
+      applyFilter();
+      if (appState.cards.length > 0) selectElement(appState.cards[0].elementData, appState.cards[0].cardButton);
+    };
+    const extractElementsArray = responseData => {
+      if (Array.isArray(responseData)) return responseData;
+      if (responseData && Array.isArray(responseData.elements)) return responseData.elements;
+      if (responseData && Array.isArray(responseData.data)) return responseData.data;
+      const firstArray = Object.values(responseData || {}).find(value => Array.isArray(value));
+      return Array.isArray(firstArray) ? firstArray : [];
+    };
+    searchBox.addEventListener('input', applyFilter);
+    fetch('https://api.periodictableofelements.org/elements/')
+      .then(response => response.json())
+      .then(responseData => {
+        const elements = extractElementsArray(responseData)
+          .filter(elementData => getAtomicNumber(elementData) !== null)
+          .sort((elementA, elementB) => getAtomicNumber(elementA) - getAtomicNumber(elementB));
+        appState.elements = elements;
+        metaInfo.textContent = `${elements.length} elementos cargados desde la API`;
+        if (elements.length === 0) {
+          mainGrid.innerHTML = '<div class="status">La API respondió sin elementos utilizables.</div>';
+          return;
+        }
+        renderPeriodicTable(elements);
+      })
+      .catch(error => {
+        metaInfo.textContent = 'Error al cargar la API';
+        detailHeader.innerHTML = `<div class="status">No se pudieron obtener los datos: ${error?.message || error}</div>`;
+      });
+  </script>
+</body>
+</html>
